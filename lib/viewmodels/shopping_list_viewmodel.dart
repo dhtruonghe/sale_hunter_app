@@ -16,6 +16,10 @@ class ShoppingListViewModel extends ChangeNotifier {
 
   List<Item> items = [];
 
+  // BIẾN LƯU TRẠNG THÁI TÀI KHOẢN
+  String? currentUserId;
+  String? currentUserName;
+
   List<Category> categories = [
     Category(id: 'c1', name: 'Bánh kẹo', iconHex: '🍬'),
     Category(id: 'c2', name: 'Quà biếu', iconHex: '🎁'),
@@ -34,19 +38,16 @@ class ShoppingListViewModel extends ChangeNotifier {
 
   Map<String, double> get categoryBudgets {
     Map<String, double> budgets = {};
-
     for (var item in items) {
       final category = getCategoryById(item.categoryId);
       final catName = category != null ? '${category.iconHex} ${category.name}' : 'Khác';
       budgets[catName] = (budgets[catName] ?? 0) + item.targetPrice;
     }
-
     return budgets;
   }
 
   Map<String, double> get categorySpent {
     Map<String, double> spent = {};
-
     for (var item in items) {
       if (item.isBought) {
         final category = getCategoryById(item.categoryId);
@@ -54,7 +55,6 @@ class ShoppingListViewModel extends ChangeNotifier {
         spent[catName] = (spent[catName] ?? 0) + (item.currentPrice ?? 0);
       }
     }
-
     return spent;
   }
 
@@ -73,13 +73,50 @@ class ShoppingListViewModel extends ChangeNotifier {
     return item.currentPrice! <= item.targetPrice;
   }
 
+  // ==========================================
+  // PHẦN 1: LOGIC TÀI KHOẢN (ĐĂNG NHẬP / ĐĂNG KÝ)
+  // ==========================================
+
+  Future<bool> login(String username, String password) async {
+    final uid = await repo.login(username, password);
+    if (uid != null) {
+      currentUserId = uid;
+      currentUserName = username;
+      await init(); // Tải lại dữ liệu của user này
+      return true;
+    }
+    return false; // Sai thông tin
+  }
+
+  Future<bool> register(String username, String password) async {
+    final uid = await repo.registerAndSync(username, password);
+    if (uid != null) {
+      currentUserId = uid;
+      currentUserName = username;
+      await init(); // Tải lại đồ (lúc này đã được đồng bộ vào user mới)
+      return true;
+    }
+    return false; // Trùng tài khoản
+  }
+
+  Future<void> logout() async {
+    currentUserId = null;
+    currentUserName = null;
+    await init(); // Tải lại dữ liệu rỗng của Khách vãng lai
+  }
+
+  // ==========================================
+  // PHẦN 2: LOGIC SẢN PHẨM (CRUD & ĐỒNG BỘ)
+  // ==========================================
+
+  // SỬA ĐỔI: Hàm init giờ sẽ lấy data theo User đang đăng nhập
   Future<void> init() async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
 
     try {
-      items = await repo.getAllItems();
+      items = await repo.getItemsForUser(currentUserId);
     } catch (e) {
       errorMessage = e.toString();
     } finally {
@@ -147,7 +184,7 @@ class ShoppingListViewModel extends ChangeNotifier {
 
     for (var item in items) {
       String dateStr = formatDate(item.createdAt);
-      stats.putIfAbsent(dateStr, () => {'added': 0.0, 'spent': 0.0}); // Mở sổ cho ngày này nếu chưa có
+      stats.putIfAbsent(dateStr, () => {'added': 0.0, 'spent': 0.0});
       stats[dateStr]!['added'] = (stats[dateStr]!['added'] ?? 0) + item.targetPrice;
     }
 
@@ -176,13 +213,11 @@ class ShoppingListViewModel extends ChangeNotifier {
         categoryId: item.categoryId,
         purchaseDate: null,
         createdAt: DateTime.now(),
+        userId: currentUserId, // THÊM CÁI NÀY: Món mới đẻ ra phải ghi tên chủ
       );
-
       await repo.addItem(clonedItem);
-
       items.add(clonedItem);
     }
-
     notifyListeners();
   }
 
@@ -197,27 +232,25 @@ class ShoppingListViewModel extends ChangeNotifier {
   Future<void> loadTemplate(String templateName) async {
     const uuid = Uuid();
     final now = DateTime.now();
-
     String defaultCategoryId = categories.isNotEmpty ? categories.first.id : '1';
-
     List<Item> templateItems = [];
 
     if (templateName == 'mam_cung') {
       templateItems = [
-        Item(id: uuid.v4(), name: 'Gà trống luộc (Cúng)', targetPrice: 250000, isBought: false, categoryId: defaultCategoryId, createdAt: now),
-        Item(id: uuid.v4(), name: 'Xôi gấc', targetPrice: 30000, isBought: false, categoryId: defaultCategoryId, createdAt: now),
-        Item(id: uuid.v4(), name: 'Vàng mã, trầu cau', targetPrice: 50000, isBought: false, categoryId: defaultCategoryId, createdAt: now),
-        Item(id: uuid.v4(), name: 'Hoa cúc vàng', targetPrice: 40000, isBought: false, categoryId: defaultCategoryId, createdAt: now),
-        Item(id: uuid.v4(), name: 'Trái cây (Mâm ngũ quả)', targetPrice: 200000, isBought: false, categoryId: defaultCategoryId, createdAt: now),
+        Item(id: uuid.v4(), name: 'Gà trống luộc (Cúng)', targetPrice: 250000, isBought: false, categoryId: defaultCategoryId, createdAt: now, userId: currentUserId),
+        Item(id: uuid.v4(), name: 'Xôi gấc', targetPrice: 30000, isBought: false, categoryId: defaultCategoryId, createdAt: now, userId: currentUserId),
+        Item(id: uuid.v4(), name: 'Vàng mã, trầu cau', targetPrice: 50000, isBought: false, categoryId: defaultCategoryId, createdAt: now, userId: currentUserId),
+        Item(id: uuid.v4(), name: 'Hoa cúc vàng', targetPrice: 40000, isBought: false, categoryId: defaultCategoryId, createdAt: now, userId: currentUserId),
+        Item(id: uuid.v4(), name: 'Trái cây (Mâm ngũ quả)', targetPrice: 200000, isBought: false, categoryId: defaultCategoryId, createdAt: now, userId: currentUserId),
       ];
     }
     else if (templateName == 'banh_keo') {
       templateItems = [
-        Item(id: uuid.v4(), name: 'Bánh quy Danisa', targetPrice: 180000, isBought: false, categoryId: defaultCategoryId, createdAt: now),
-        Item(id: uuid.v4(), name: 'Hạt bí / Hạt dưa', targetPrice: 80000, isBought: false, categoryId: defaultCategoryId, createdAt: now),
-        Item(id: uuid.v4(), name: 'Mứt dừa / Mứt gừng', targetPrice: 120000, isBought: false, categoryId: defaultCategoryId, createdAt: now),
-        Item(id: uuid.v4(), name: 'Thùng bia Heineken', targetPrice: 420000, isBought: false, categoryId: defaultCategoryId, createdAt: now),
-        Item(id: uuid.v4(), name: 'Thùng Coca / Nước ngọt', targetPrice: 180000, isBought: false, categoryId: defaultCategoryId, createdAt: now),
+        Item(id: uuid.v4(), name: 'Bánh quy Danisa', targetPrice: 180000, isBought: false, categoryId: defaultCategoryId, createdAt: now, userId: currentUserId),
+        Item(id: uuid.v4(), name: 'Hạt bí / Hạt dưa', targetPrice: 80000, isBought: false, categoryId: defaultCategoryId, createdAt: now, userId: currentUserId),
+        Item(id: uuid.v4(), name: 'Mứt dừa / Mứt gừng', targetPrice: 120000, isBought: false, categoryId: defaultCategoryId, createdAt: now, userId: currentUserId),
+        Item(id: uuid.v4(), name: 'Thùng bia Heineken', targetPrice: 420000, isBought: false, categoryId: defaultCategoryId, createdAt: now, userId: currentUserId),
+        Item(id: uuid.v4(), name: 'Thùng Coca / Nước ngọt', targetPrice: 180000, isBought: false, categoryId: defaultCategoryId, createdAt: now, userId: currentUserId),
       ];
     }
 
@@ -225,7 +258,6 @@ class ShoppingListViewModel extends ChangeNotifier {
       await repo.addItem(item);
       items.add(item);
     }
-
     notifyListeners();
   }
 }

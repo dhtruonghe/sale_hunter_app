@@ -7,6 +7,7 @@ class Item {
   final String categoryId;
   final DateTime? purchaseDate;
   final DateTime createdAt;
+  final String? userId;
 
   Item({
     required this.id,
@@ -17,5 +18,6 @@ class Item {
     required this.categoryId,
     this.purchaseDate,
     required this.createdAt,
+    this.userId,
   });
 }

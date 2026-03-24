@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sale_hunter_app/views/profile_screen.dart';
 import 'package:sale_hunter_app/views/statistic_screen.dart'; // Đổi lại đường dẫn của bạn nếu cần
 import 'shopping_list_screen.dart';
 
@@ -15,6 +16,7 @@ class _MainScreenState extends State<MainScreen> {
   final List<Widget> _screens = [
     const ShoppingListScreen(),
     const StatisticsScreen(),
+    const ProfileScreen(),
   ];
 
   @override
@@ -39,6 +41,11 @@ class _MainScreenState extends State<MainScreen> {
             icon: Icon(Icons.pie_chart_outline),
             selectedIcon: Icon(Icons.pie_chart, color: Colors.red),
             label: 'Thống kê',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_accessibility_outlined),
+            selectedIcon: Icon(Icons.settings, color: Colors.red),
+            label: 'Hồ sơ',
           ),
         ],
       ),
