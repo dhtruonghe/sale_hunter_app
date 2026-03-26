@@ -536,7 +536,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
           ],
         ),
         content: const Text(
-            'Tính năng này sẽ nhân bản toàn bộ danh sách hiện tại.\n\nCác món mới sẽ được giữ nguyên Giá dự kiến, nhưng trạng thái sẽ trả về "Chưa mua". Rất tiện lợi cho đợt đi siêu thị tiếp theo!'),
+            'Tính năng này sẽ nhân bản toàn bộ danh sách hiện tại.\n\nCác món mới sẽ được giữ nguyên Giá dự kiến, nhưng trạng thái sẽ trả về "Chưa mua".'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),

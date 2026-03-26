@@ -16,12 +16,10 @@ class ProfileScreen extends StatelessWidget {
         title: const Text('Hồ sơ cá nhân', style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
       ),
-      // Bật công tắc: Nếu đã login thì hiện Profile, chưa thì hiện form Yêu cầu
       body: isLoggedIn ? _buildProfileData(context, vm) : _buildGuestPrompt(context),
     );
   }
 
-  // GIAO DIỆN 1: KHI CHƯA ĐĂNG NHẬP (KHÁCH)
   Widget _buildGuestPrompt(BuildContext context) {
     return Center(
       child: Padding(
@@ -31,13 +29,8 @@ class ProfileScreen extends StatelessWidget {
           children: [
             Icon(Icons.account_circle, size: 100, color: Colors.grey.shade400),
             const SizedBox(height: 16),
-            const Text('Bạn đang sử dụng ẩn danh', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const Text('Bạn chưa đăng nhập', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text(
-              'Đăng ký tài khoản để lưu trữ danh sách sắm Tết vĩnh viễn và đồng bộ trên nhiều thiết bị.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey),
-            ),
             const SizedBox(height: 32),
             Row(
               children: [
@@ -62,7 +55,6 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  // GIAO DIỆN 2: KHI ĐÃ ĐĂNG NHẬP
   Widget _buildProfileData(BuildContext context, ShoppingListViewModel vm) {
     return ListView(
       padding: const EdgeInsets.all(16.0),
@@ -97,7 +89,6 @@ class ProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 24),
 
-        // Nút Đăng xuất
         ListTile(
           leading: const Icon(Icons.logout, color: Colors.red),
           title: const Text('Đăng xuất', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
